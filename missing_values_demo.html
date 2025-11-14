@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Missing Values Handler</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.2em;
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            opacity: 0.9;
+            font-size: 1.05em;
+        }
+
+        .content {
+            padding: 28px;
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 22px;
+            transition: all 0.25s;
+        }
+
+            .upload-section:hover {
+                border-color: #764ba2;
+                background: #f0f0f0;
+            }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 28px;
+            border: none;
+            border-radius: 22px;
+            font-size: 1em;
+            cursor: pointer;
+        }
+
+        .methods-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .method-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 16px;
+            border: 2px solid transparent;
+            transition: all 0.25s;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+        }
+
+            .method-card:hover {
+                border-color: #667eea;
+                transform: translateY(-3px);
+            }
+
+            .method-card.active {
+                border-color: #764ba2;
+                background: linear-gradient(135deg, rgba(102, 126, 234, 0.06), rgba(118, 75, 162, 0.06));
+            }
+
+        .method-title {
+            font-size: 1.05em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .method-desc {
+            color: #666;
+            font-size: 0.88em;
+        }
+
+        .subcontrols {
+            margin: 12px 0 18px 0;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+            .subcontrols .btn {
+                padding: 10px 14px;
+                border-radius: 10px;
+                border: 1px solid #d0d0d0;
+                background: white;
+                cursor: pointer;
+            }
+
+                .subcontrols .btn.primary {
+                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    color: white;
+                    border: none;
+                }
+
+        .table-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 18px;
+        }
+
+        .table-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 16px;
+        }
+
+        .table-header {
+            font-size: 1.18em;
+            font-weight: bold;
+            margin-bottom: 12px;
+            color: #667eea;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #e6e6e6;
+            font-size: 0.95em;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f3f3f3;
+        }
+
+        .missing {
+            background: #ffebee;
+            color: #c62828;
+            font-weight: 700;
+        }
+
+        .stats {
+            background: #fff3e0;
+            border-left: 4px solid #ff9800;
+            padding: 10px;
+            margin-top: 12px;
+            border-radius: 6px;
+        }
+
+        .stats-title {
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #e65100;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 880px) {
+            .table-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 Missing Values Handler</h1>
+            <p class="subtitle">Interactive Demo for Handling Missing Data</p>
+        </div>
+
+        <div class="content">
+            <div class="upload-section">
+                <h2>📂 Import Your Data</h2>
+                <p style="margin:12px 0; color:#666;">Upload a CSV file to get started</p>
+                <input type="file" id="fileInput" class="file-input" accept=".csv" />
+                <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                    Choose CSV File
+                </button>
+                <p id="fileName" style="margin-top:12px; color:#667eea; font-weight:700;"></p>
+            </div>
+
+            <div id="methodsSection" class="hidden">
+                <h2 style="margin-bottom:12px; color:#333;">Select a Method</h2>
+                <div class="methods-grid">
+                    <div class="method-card" onclick="applyMethod(this, 1)">
+                        <div class="method-title">Method 1: Remove Rows</div>
+                        <div class="method-desc">Remove rows that contain any missing values.</div>
+                    </div>
+                    <div class="method-card" onclick="applyMethod(this, 2)">
+                        <div class="method-title">Method 2: Mean / Median / Mode</div>
+                        <div class="method-desc">Fill numeric columns with Mean, Median or Mode (choose below).</div>
+                    </div>
+                    <div class="method-card" onclick="applyMethod(this, 3)">
+                        <div class="method-title">Method 3: Forward / Backward Fill</div>
+                        <div class="method-desc">Propagate values forward or backward (choose below).</div>
+                    </div>
+                    <div class="method-card" onclick="applyMethod(this, 4)">
+                        <div class="method-title">Method 4: Interpolation</div>
+                        <div class="method-desc">Linear interpolation between numeric neighbors.</div>
+                    </div>
+                </div>
+
+                <!-- area for sub-buttons (mean/median/mode or forward/backward) -->
+                <div id="subControls" class="subcontrols hidden"></div>
+
+                <div class="table-container">
+                    <div class="table-section">
+                        <div class="table-header">Original Data</div>
+                        <div style="overflow-x:auto;">
+                            <table id="originalTable"></table>
+                        </div>
+                        <div class="stats" id="originalStats"></div>
+                    </div>
+                    <div class="table-section">
+                        <div class="table-header">Processed Data</div>
+                        <div style="overflow-x:auto;">
+                            <table id="processedTable"></table>
+                        </div>
+                        <div class="stats" id="processedStats"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let originalData = [];
+        let headers = [];
+
+        // Helpers to detect missing
+        function isMissing(cell) {
+            return cell === '' || cell === null || cell === undefined;
+        }
+
+        // File input parsing
+        document.getElementById('fileInput').addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            document.getElementById('fileName').textContent = `📄 ${file.name}`;
+
+            Papa.parse(file, {
+                skipEmptyLines: true,
+                complete: function (results) {
+                    if (!results.data || results.data.length === 0) {
+                        alert('CSV empty or invalid.');
+                        return;
+                    }
+
+                    headers = results.data[0].map(h => (h === undefined ? '' : String(h)));
+                    // keep all rows after header (skip completely empty rows)
+                    originalData = results.data.slice(1).filter(row => row.some(cell => cell !== '' && cell !== null && cell !== undefined));
+                    // ensure consistent row lengths
+                    originalData = originalData.map(r => {
+                        const copy = r.slice();
+                        while (copy.length < headers.length) copy.push('');
+                        return copy;
+                    });
+
+                    displayOriginalData();
+                    document.getElementById('methodsSection').classList.remove('hidden');
+                    clearProcessed();
+                },
+                error: function (err) {
+                    alert('Error parsing CSV: ' + err.message);
+                }
+            });
+        });
+
+        function displayOriginalData() {
+            const table = document.getElementById('originalTable');
+            table.innerHTML = '';
+            if (!headers.length) return;
+            const thead = table.createTHead();
+            const headerRow = thead.insertRow();
+            headers.forEach(h => {
+                const th = document.createElement('th');
+                th.textContent = h;
+                headerRow.appendChild(th);
+            });
+
+            const tbody = table.createTBody();
+            let missingCount = 0;
+            originalData.forEach(row => {
+                const tr = tbody.insertRow();
+                for (let i = 0; i < headers.length; i++) {
+                    const raw = row[i] === undefined ? '' : row[i];
+                    const td = tr.insertCell();
+                    if (isMissing(raw)) {
+                        td.textContent = 'NULL';
+                        td.className = 'missing';
+                        missingCount++;
+                    } else {
+                        td.textContent = raw;
+                    }
+                }
+            });
+
+            const totalCells = originalData.length * headers.length;
+            document.getElementById('originalStats').innerHTML = `
+                <div class="stats-title">Statistics</div>
+                Total Rows: ${originalData.length}<br>
+                Missing Values: ${missingCount}<br>
+                Missing Percentage: ${totalCells > 0 ? ((missingCount / totalCells) * 100).toFixed(2) : '0.00'}%
+            `;
+        }
+
+        function clearProcessed() {
+            document.getElementById('processedTable').innerHTML = '';
+            document.getElementById('processedStats').innerHTML = '';
+        }
+
+        // method selection
+        function applyMethod(cardElem, methodNum) {
+            // toggle active visual
+            document.querySelectorAll('.method-card').forEach(c => c.classList.remove('active'));
+            if (cardElem) cardElem.classList.add('active');
+
+            // switch subcontrols
+            const sub = document.getElementById('subControls');
+            sub.innerHTML = '';
+            sub.classList.add('hidden');
+
+            if (methodNum === 2) {
+                // mean, median, mode sub-buttons
+                sub.classList.remove('hidden');
+                sub.appendChild(makeBtn('Mean', () => handleMethod2('mean'), 'primary'));
+                sub.appendChild(makeBtn('Median', () => handleMethod2('median')));
+                sub.appendChild(makeBtn('Mode', () => handleMethod2('mode')));
+            } else if (methodNum === 3) {
+                sub.classList.remove('hidden');
+                sub.appendChild(makeBtn('Forward Fill', () => handleMethod3('forward'), 'primary'));
+                sub.appendChild(makeBtn('Backward Fill', () => handleMethod3('backward')));
+            } else {
+                // methods without subcontrols: apply immediately
+                let processed = [];
+                if (methodNum === 1) processed = removeRows();
+                else if (methodNum === 4) processed = interpolation();
+                displayProcessedData(processed);
+            }
+        }
+
+        function makeBtn(label, onClick, extraClass = '') {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'btn' + (extraClass ? ' ' + extraClass : '');
+            b.textContent = label;
+            b.onclick = onClick;
+            return b;
+        }
+
+        // Method 1: remove rows with any missing
+        function removeRows() {
+            return originalData.filter(row => row.every(cell => !isMissing(cell)));
+        }
+
+        // Method 2 handlers: mean / median / mode
+        function handleMethod2(type) {
+            let result;
+            if (type === 'mean') result = imputeMean();
+            else if (type === 'median') result = imputeMedian();
+            else result = imputeMode();
+            displayProcessedData(result);
+        }
+
+        function imputeMean() {
+            const result = originalData.map(r => r.slice());
+            for (let col = 0; col < headers.length; col++) {
+                const vals = [];
+                for (let r = 0; r < originalData.length; r++) {
+                    const v = originalData[r][col];
+                    if (!isMissing(v) && !isNaN(Number(v))) vals.push(Number(v));
+                }
+                if (vals.length === 0) continue;
+                const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+                for (let r = 0; r < result.length; r++) {
+                    if (isMissing(result[r][col])) result[r][col] = mean.toFixed(2);
+                }
+            }
+            return result;
+        }
+
+        function imputeMedian() {
+            const result = originalData.map(r => r.slice());
+            for (let col = 0; col < headers.length; col++) {
+                const vals = [];
+                for (let r = 0; r < originalData.length; r++) {
+                    const v = originalData[r][col];
+                    if (!isMissing(v) && !isNaN(Number(v))) vals.push(Number(v));
+                }
+                if (vals.length === 0) continue;
+                vals.sort((a, b) => a - b);
+                const mid = Math.floor(vals.length / 2);
+                const median = vals.length % 2 === 1 ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2;
+                for (let r = 0; r < result.length; r++) {
+                    if (isMissing(result[r][col])) result[r][col] = median.toFixed(2);
+                }
+            }
+            return result;
+        }
+
+        function imputeMode() {
+            const result = originalData.map(r => r.slice());
+            for (let col = 0; col < headers.length; col++) {
+                const freq = new Map();
+                for (let r = 0; r < originalData.length; r++) {
+                    const v = originalData[r][col];
+                    if (!isMissing(v)) {
+                        const key = String(v);
+                        freq.set(key, (freq.get(key) || 0) + 1);
+                    }
+                }
+                if (freq.size === 0) continue;
+                // find max frequency; on tie choose the value that appeared first in the column
+                let maxCount = 0;
+                freq.forEach((c) => { if (c > maxCount) maxCount = c; });
+                // find candidates
+                const candidates = [];
+                for (const [k, c] of freq.entries()) if (c === maxCount) candidates.push(k);
+                // pick the candidate that appears earliest in the column
+                let chosen = candidates[0];
+                outer:
+                for (let r = 0; r < originalData.length; r++) {
+                    const v = originalData[r][col];
+                    if (!isMissing(v) && candidates.includes(String(v))) { chosen = String(v); break outer; }
+                }
+                for (let r = 0; r < result.length; r++) {
+                    if (isMissing(result[r][col])) result[r][col] = chosen;
+                }
+            }
+            return result;
+        }
+
+        // Method 3 handlers: forward/backward
+        function handleMethod3(direction) {
+            if (direction === 'forward') displayProcessedData(forwardFill());
+            else displayProcessedData(backwardFill());
+        }
+
+        function forwardFill() {
+            const result = originalData.map(r => r.slice());
+            for (let col = 0; col < headers.length; col++) {
+                let lastValid = null;
+                for (let r = 0; r < result.length; r++) {
+                    if (!isMissing(result[r][col])) {
+                        lastValid = result[r][col];
+                    } else if (lastValid !== null) {
+                        result[r][col] = lastValid;
+                    }
+                }
+            }
+            return result;
+        }
+
+        function backwardFill() {
+            const result = originalData.map(r => r.slice());
+            for (let col = 0; col < headers.length; col++) {
+                let nextValid = null;
+                for (let r = result.length - 1; r >= 0; r--) {
+                    if (!isMissing(result[r][col])) {
+                        nextValid = result[r][col];
+                    } else if (nextValid !== null) {
+                        result[r][col] = nextValid;
+                    }
+                }
+            }
+            return result;
+        }
+
+        // Method 4: interpolation (linear) — numeric neighbors only
+        function interpolation() {
+            const result = originalData.map(r => r.slice());
+            for (let col = 0; col < headers.length; col++) {
+                // collect numeric indices and values
+                const numericIndices = [];
+                for (let r = 0; r < result.length; r++) {
+                    const v = result[r][col];
+                    if (!isMissing(v) && !isNaN(Number(v))) numericIndices.push({ idx: r, val: Number(v) });
+                }
+                if (numericIndices.length < 2) continue; // nothing to interpolate with
+                // for each gap between numericIndices[k] and numericIndices[k+1], fill interior
+                for (let k = 0; k < numericIndices.length - 1; k++) {
+                    const start = numericIndices[k].idx;
+                    const end = numericIndices[k + 1].idx;
+                    const startVal = numericIndices[k].val;
+                    const endVal = numericIndices[k + 1].val;
+                    const steps = end - start;
+                    for (let i = start + 1; i < end; i++) {
+                        if (isMissing(result[i][col]) || isNaN(Number(result[i][col]))) {
+                            const t = (i - start) / steps;
+                            const interp = startVal + (endVal - startVal) * t;
+                            result[i][col] = interp.toFixed(2);
+                        }
+                    }
+                }
+            }
+            return result;
+        }
+
+        // Render processed table
+        function displayProcessedData(data) {
+            const table = document.getElementById('processedTable');
+            table.innerHTML = '';
+            if (!headers.length) return;
+            const thead = table.createTHead();
+            const headerRow = thead.insertRow();
+            headers.forEach(h => {
+                const th = document.createElement('th');
+                th.textContent = h;
+                headerRow.appendChild(th);
+            });
+
+            const tbody = table.createTBody();
+            let missingCount = 0;
+            data.forEach(row => {
+                const tr = tbody.insertRow();
+                for (let i = 0; i < headers.length; i++) {
+                    const raw = row[i] === undefined ? '' : row[i];
+                    const td = tr.insertCell();
+                    if (isMissing(raw)) {
+                        td.textContent = 'NULL';
+                        td.className = 'missing';
+                        missingCount++;
+                    } else {
+                        td.textContent = raw;
+                    }
+                }
+            });
+
+            const totalCells = data.length * headers.length;
+            document.getElementById('processedStats').innerHTML = `
+                <div class="stats-title">Statistics</div>
+                Total Rows: ${data.length}<br>
+                Missing Values: ${missingCount}<br>
+                Missing Percentage: ${totalCells > 0 ? ((missingCount / totalCells) * 100).toFixed(2) : '0.00'}%
+            `;
+        }
+    </script>
+</body>
+</html>

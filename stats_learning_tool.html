@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Statistics Made Fun! 📊</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #222;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #f0f0f0;
+            margin-bottom: 20px;
+            font-size: 1.05em;
+        }
+
+        .data-display {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+        }
+
+        .data-title {
+            font-size: 1.25em;
+            color: #667eea;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .numbers {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 10px 0;
+        }
+
+        .number-box {
+            min-width: 54px;
+            height: 54px;
+            padding: 8px;
+            background: linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            font-weight: 700;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+            transition: transform .25s;
+        }
+
+            .number-box:hover {
+                transform: scale(1.05);
+                cursor: pointer;
+            }
+
+            .number-box.highlight {
+                animation: pulse .45s ease-in-out;
+                background: linear-gradient(135deg,#f093fb 0%,#f5576c 100%);
+            }
+
+        @keyframes pulse {
+            0%,100% {
+                transform: scale(1)
+            }
+
+            50% {
+                transform: scale(1.18)
+            }
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .control-card {
+            background: white;
+            border-radius: 12px;
+            padding: 14px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.14);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #444;
+            font-weight: 600;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            resize: vertical;
+            font-size: 0.95rem;
+        }
+
+        .small-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            align-items: center;
+        }
+
+        button.primary {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 6px 12px rgba(102,126,234,0.25);
+        }
+
+        button.ghost {
+            background: transparent;
+            border: 1px solid #ccc;
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .stat-button {
+            background: white;
+            border: none;
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all .25s;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+        }
+
+            .stat-button:hover {
+                transform: translateY(-6px);
+            }
+
+            .stat-button h3 {
+                color: #667eea;
+                margin-bottom: 6px;
+                font-size: 1.1rem;
+            }
+
+        .result-panel {
+            background: white;
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            min-height: 220px;
+        }
+
+        .result-title {
+            font-size: 1.5rem;
+            color: #667eea;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .calculation-steps {
+            background: #f7f7f7;
+            border-radius: 10px;
+            padding: 12px;
+            margin: 10px 0;
+        }
+
+        .step {
+            margin: 10px 0;
+            padding: 8px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            opacity: 0;
+            animation: slideIn .45s forwards;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-12px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0)
+            }
+        }
+
+        .final-answer {
+            background: linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+            color: white;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1.25rem;
+            margin-top: 8px;
+        }
+
+        .chart-container {
+            margin-top: 12px;
+            padding: 12px;
+            background: #f7f7f7;
+            border-radius: 10px;
+        }
+
+        .bar-chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 160px;
+            gap: 8px;
+        }
+
+        .bar {
+            flex: 1;
+            border-radius: 6px 6px 0 0;
+            position: relative;
+            transition: all .45s;
+            min-width: 26px;
+        }
+
+        .bar-label {
+            position: absolute;
+            bottom: -22px;
+            width: 100%;
+            text-align: center;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .bar-value {
+            position: absolute;
+            top: -22px;
+            width: 100%;
+            text-align: center;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .info {
+            font-size: 0.9rem;
+            color: #444;
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        .top-right {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        @media (max-width:720px) {
+            .controls {
+                grid-template-columns: 1fr;
+            }
+
+            .top-right {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Statistics Made Fun!</h1>
+        <p class="subtitle">Enter numbers manually, paste a list, or import a CSV — then click a stat to see step-by-step calculations ✨</p>
+
+        <div class="data-display">
+            <div class="top-right">
+                <button class="ghost" id="resetBtn">Reset Data</button>
+                <div style="font-size:0.9rem; color:#555; margin-left:6px;">Current count: <span id="countBadge">0</span></div>
+            </div>
+            <div class="data-title">Our Example Data: Test Scores 📝</div>
+            <div class="numbers" id="numbers"></div>
+            <div class="info" id="dataInfo">No data yet — add numbers below or import a CSV.</div>
+        </div>
+
+        <div class="controls">
+            <div class="control-card">
+                <label for="singleInput">Add single number</label>
+                <div style="display:flex; gap:8px;">
+                    <input id="singleInput" type="text" placeholder="e.g., 12" />
+                    <button class="primary" id="addSingleBtn">Add</button>
+                </div>
+                <div style="margin-top:10px;">
+                    <label for="pasteArea">Paste numbers (comma or newline separated)</label>
+                    <textarea id="pasteArea" rows="3" placeholder="e.g., 5,8,12,8,15 or one number per line"></textarea>
+                    <div class="small-row">
+                        <button class="primary" id="importPasteBtn">Import pasted numbers</button>
+                        <button class="ghost" id="clearPasteBtn">Clear</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-card">
+                <label for="csvFile">Or upload CSV file</label>
+                <input id="csvFile" type="file" accept=".csv,text/csv" />
+                <div class="small-row" style="margin-top:8px;">
+                    <button class="primary" id="importCsvBtn">Import CSV</button>
+                    <button class="ghost" id="csvHelpBtn">How CSV is parsed</button>
+                </div>
+                <div style="margin-top:12px; font-size:0.9rem; color:#444;">
+                    <strong>Tip:</strong> CSV can contain headers — we try to find numeric columns automatically. If parsing fails, paste or enter manually.
+                </div>
+            </div>
+        </div>
+
+        <div class="buttons-grid">
+            <button class="stat-button" onclick="calculateMean()"><h3>📊 Mean (Average)</h3><p>Add all numbers and divide by count</p></button>
+            <button class="stat-button" onclick="calculateMedian()"><h3>🎯 Median (Middle)</h3><p>Middle number when sorted</p></button>
+            <button class="stat-button" onclick="calculateMode()"><h3>🏆 Mode (Most Common)</h3><p>Number that appears most often</p></button>
+            <button class="stat-button" onclick="calculateRange()"><h3>📏 Range (Spread)</h3><p>Difference between highest and lowest</p></button>
+            <button class="stat-button" onclick="calculateVariance()"><h3>📐 Variance</h3><p>How spread out the numbers are</p></button>
+            <button class="stat-button" onclick="calculateStdDev()"><h3>📊 Standard Deviation</h3><p>Average distance from the mean</p></button>
+        </div>
+
+        <div class="result-panel" id="result">
+            <div class="result-title">👆 Click any button above to start!</div>
+            <p style="text-align:center; color:#666; margin-top:18px;">Each calculation shows step-by-step details and visuals.</p>
+        </div>
+    </div>
+
+    <script>
+        // ===== data store =====
+        let data = [5, 8, 12, 8, 15, 10, 8]; // initial example
+        const numbersEl = document.getElementById('numbers');
+        const result = document.getElementById('result');
+        const dataInfo = document.getElementById('dataInfo');
+        const countBadge = document.getElementById('countBadge');
+
+        // ===== utilities =====
+        function normalizeNumberValue(v) {
+            if (v === null || v === undefined) return null;
+            const s = String(v).trim().replace(/[\r\n]+/g, ',').replace(/\s+/g, '');
+            if (s === '') return null;
+            const num = Number(s);
+            return Number.isFinite(num) ? num : null;
+        }
+
+        function renderNumbers() {
+            numbersEl.innerHTML = '';
+            if (!data.length) {
+                dataInfo.textContent = 'No data yet — add numbers below or import a CSV.';
+            } else {
+                dataInfo.textContent = `Data (${data.length} items): showing values below. Click a box to remove that value.`;
+            }
+            countBadge.textContent = data.length;
+            data.forEach((n, i) => {
+                const box = document.createElement('div');
+                box.className = 'number-box';
+                box.textContent = n;
+                box.title = `Index ${i + 1} — ${n} (click to remove)`;
+                box.addEventListener('click', () => {
+                    // remove this item
+                    data.splice(i, 1);
+                    renderNumbers();
+                });
+                numbersEl.appendChild(box);
+            });
+        }
+
+        function highlightNumbers(indices = [], delay = 0) {
+            const boxes = Array.from(document.querySelectorAll('.number-box'));
+            boxes.forEach(b => b.classList.remove('highlight'));
+            setTimeout(() => {
+                indices.forEach((idx, i) => {
+                    if (boxes[idx]) {
+                        setTimeout(() => boxes[idx].classList.add('highlight'), i * 150);
+                    }
+                });
+            }, delay);
+        }
+
+        // ===== data import / UI wiring =====
+        document.getElementById('addSingleBtn').addEventListener('click', () => {
+            const val = document.getElementById('singleInput').value;
+            const n = normalizeNumberValue(val);
+            if (n === null) {
+                alert('Please enter a valid number (e.g., 12 or 3.5)');
+                return;
+            }
+            data.push(n);
+            document.getElementById('singleInput').value = '';
+            renderNumbers();
+        });
+
+        document.getElementById('importPasteBtn').addEventListener('click', () => {
+            const txt = document.getElementById('pasteArea').value.trim();
+            if (!txt) { alert('Paste some numbers or lines first.'); return; }
+            const parts = txt.split(/[,;\n\r]+/).map(s => s.trim()).filter(s => s !== '');
+            const parsed = parts.map(p => {
+                const v = Number(p);
+                return Number.isFinite(v) ? v : null;
+            }).filter(v => v !== null);
+            if (!parsed.length) { alert('No valid numbers found in pasted text.'); return; }
+            data = data.concat(parsed);
+            document.getElementById('pasteArea').value = '';
+            renderNumbers();
+        });
+
+        document.getElementById('clearPasteBtn').addEventListener('click', () => {
+            document.getElementById('pasteArea').value = '';
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            if (!confirm('Reset data to default example set?')) return;
+            data = [5, 8, 12, 8, 15, 10, 8];
+            renderNumbers();
+            result.innerHTML = `<div class="result-title">Data reset to example set</div>`;
+        });
+
+        document.getElementById('csvHelpBtn').addEventListener('click', () => {
+            alert('CSV parsing: We scan the CSV for numeric columns and import numeric values. If your CSV uses commas inside quotes, ensure well-formed CSV. If parsing fails, copy the numbers and paste them into the box.');
+        });
+
+        document.getElementById('importCsvBtn').addEventListener('click', () => {
+            const fileInput = document.getElementById('csvFile');
+            if (!fileInput.files || !fileInput.files.length) { alert('Select a CSV file first.'); return; }
+            const f = fileInput.files[0];
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const text = e.target.result;
+                    const parsed = parseCSVNumbers(text);
+                    if (!parsed.length) {
+                        alert('No numeric values found in CSV.');
+                        return;
+                    }
+                    data = data.concat(parsed);
+                    renderNumbers();
+                    fileInput.value = '';
+                } catch (err) {
+                    alert('Error parsing CSV: ' + err.message);
+                }
+            };
+            reader.onerror = () => alert('Failed to read file.');
+            reader.readAsText(f);
+        });
+
+        // Very simple CSV parser focusing on extracting numeric columns
+        function parseCSVNumbers(text) {
+            // split into lines, handle CRLF
+            const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+            if (!lines.length) return [];
+            // split header row into columns
+            const separator = detectSeparator(lines[0]);
+            const rows = lines.map(l => splitCsvLine(l, separator));
+            // if header row looks non-numeric, skip it
+            let startRow = 0;
+            const firstRowNumericCount = rows[0].filter(cell => isNumeric(cell)).length;
+            if (firstRowNumericCount < rows[0].length / 2) startRow = 1; // header probable
+            // count numeric values per column and build candidate numeric array
+            const colCount = Math.max(...rows.map(r => r.length));
+            const colNumericCounts = new Array(colCount).fill(0);
+            for (let r = startRow; r < rows.length; r++) {
+                for (let c = 0; c < rows[r].length; c++) {
+                    if (isNumeric(rows[r][c])) colNumericCounts[c]++;
+                }
+            }
+            // choose columns that have any numeric entries (prefer those with most numbers)
+            const maxCount = Math.max(...colNumericCounts);
+            if (maxCount === 0) return [];
+            const bestCols = [];
+            for (let c = 0; c < colNumericCounts.length; c++) {
+                if (colNumericCounts[c] >= Math.max(1, Math.floor(maxCount * 0.6))) bestCols.push(c);
+            }
+            // If none meet threshold, pick the single max column
+            if (!bestCols.length) {
+                bestCols.push(colNumericCounts.indexOf(maxCount));
+            }
+            // collect numbers from chosen columns
+            const collected = [];
+            for (let r = startRow; r < rows.length; r++) {
+                bestCols.forEach(c => {
+                    const val = rows[r][c];
+                    if (isNumeric(val)) collected.push(Number(val));
+                });
+            }
+            return collected;
+        }
+
+        // helpers for CSV splitting that handle simple quoted fields
+        function splitCsvLine(line, sep = ',') {
+            const result = [];
+            let cur = '', inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    inQuotes = !inQuotes;
+                    continue;
+                }
+                if (!inQuotes && ch === sep) {
+                    result.push(cur);
+                    cur = '';
+                } else {
+                    cur += ch;
+                }
+            }
+            result.push(cur);
+            return result.map(s => s.trim());
+        }
+
+        function detectSeparator(sample) {
+            // choose between comma, semicolon, tab based on counts
+            const candidates = [',', ';', '\t', '|'];
+            let best = ',';
+            let bestCount = -1;
+            candidates.forEach(c => {
+                const cnt = sample.split(c).length;
+                if (cnt > bestCount) { bestCount = cnt; best = c; }
+            });
+            return best;
+        }
+
+        function isNumeric(s) {
+            if (s === null || s === undefined) return false;
+            const n = Number(String(s).trim());
+            return Number.isFinite(n);
+        }
+
+        // ===== stat functions (use current `data`) =====
+        function calculateMean() {
+            if (!data.length) { alert('No data. Add numbers first.'); return; }
+            const sum = data.reduce((a, b) => a + b, 0);
+            const mean = sum / data.length;
+            highlightNumbers([...data.keys()]);
+            result.innerHTML = `
+                    <div class="result-title">📊 Mean (Average)</div>
+                    <div class="calculation-steps">
+                        <div class="step"><strong>Step 1:</strong> Add all numbers<br>${data.join(' + ')} = ${sum}</div>
+                        <div class="step"><strong>Step 2:</strong> Count how many numbers we have<br>We have ${data.length} numbers</div>
+                        <div class="step"><strong>Step 3:</strong> Divide the sum by the count<br>${sum} ÷ ${data.length} = ${mean.toFixed(2)}</div>
+                    </div>
+                    <div class="final-answer">Mean = ${mean.toFixed(2)}</div>
+                    <div class="chart-container">
+                        <p style="text-align:center; margin-bottom:10px;"><strong>Each number compared to the mean:</strong></p>
+                        <div class="bar-chart">
+                            ${renderBars(data, (num) => Math.max(6, (num / Math.max(...data)) * 100))}
+                        </div>
+                    </div>
+                `;
+        }
+
+        function calculateMedian() {
+            if (!data.length) { alert('No data. Add numbers first.'); return; }
+            const sorted = [...data].sort((a, b) => a - b);
+            const mid = Math.floor(sorted.length / 2);
+            const median = sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+            // highlight index of first occurrence of median in original array if exists
+            const idxToHighlight = [];
+            const medianVal = median;
+            data.forEach((v, i) => { if (v === medianVal && idxToHighlight.length < 3) idxToHighlight.push(i); });
+            highlightNumbers(idxToHighlight, 100);
+            result.innerHTML = `
+                    <div class="result-title">🎯 Median (Middle Number)</div>
+                    <div class="calculation-steps">
+                        <div class="step"><strong>Step 1:</strong> Sort numbers<br>${data.join(', ')} → ${sorted.join(', ')}</div>
+                        <div class="step"><strong>Step 2:</strong> Find the middle position<br>Middle position: ${mid + 1} of ${sorted.length}</div>
+                        <div class="step"><strong>Step 3:</strong> Median value<br><strong>${median}</strong></div>
+                    </div>
+                    <div class="final-answer">Median = ${median}</div>
+                    <div class="chart-container">
+                        <p style="text-align:center; margin-bottom:10px;"><strong>Sorted numbers (middle highlighted):</strong></p>
+                        <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+                            ${sorted.map((num, i) => `<div class="number-box" style="background:${i === mid ? 'linear-gradient(135deg,#f093fb,#f5576c)' : 'linear-gradient(135deg,#667eea,#764ba2)'}">${num}</div>`).join('')}
+                        </div>
+                    </div>
+                `;
+        }
+
+        function calculateMode() {
+            if (!data.length) { alert('No data. Add numbers first.'); return; }
+            const freq = {};
+            data.forEach(n => freq[n] = (freq[n] || 0) + 1);
+            const maxFreq = Math.max(...Object.values(freq));
+            const modes = Object.keys(freq).filter(k => freq[k] === maxFreq).map(k => Number(k));
+            // highlight indices of modes
+            const idx = [];
+            data.forEach((v, i) => { if (modes.includes(v) && idx.length < 5) idx.push(i); });
+            highlightNumbers(idx, 60);
+            result.innerHTML = `
+                    <div class="result-title">🏆 Mode (Most Common)</div>
+                    <div class="calculation-steps">
+                        <div class="step"><strong>Step 1:</strong> Count occurrences<br>${Object.entries(freq).map(([n, c]) => `${n} appears ${c} time(s)`).join('<br>')}</div>
+                        <div class="step"><strong>Step 2:</strong> The highest count is ${maxFreq}</div>
+                        <div class="step"><strong>Step 3:</strong> Mode(s)<br>${modes.join(', ')} (${maxFreq} times)</div>
+                    </div>
+                    <div class="final-answer">Mode = ${modes.join(', ')}</div>
+                    <div class="chart-container">
+                        <p style="text-align:center; margin-bottom:10px;"><strong>Frequency of each number:</strong></p>
+                        <div class="bar-chart">
+                            ${Object.entries(freq).map(([num, count]) => {
+                const height = (count / maxFreq) * 100;
+                const bg = count === maxFreq ? 'linear-gradient(to top,#f093fb,#f5576c)' : 'linear-gradient(to top,#667eea,#764ba2)';
+                return `<div class="bar" style="height:${Math.max(6, height)}%; background:${bg}"><div class="bar-value">${count}</div><div class="bar-label">${num}</div></div>`;
+            }).join('')}
+                        </div>
+                    </div>
+                `;
+        }
+
+        function calculateRange() {
+            if (!data.length) { alert('No data. Add numbers first.'); return; }
+            const min = Math.min(...data), max = Math.max(...data), range = max - min;
+            // highlight min and max indices
+            const idx = [];
+            data.forEach((v, i) => { if ((v === min || v === max) && idx.length < 4) idx.push(i); });
+            highlightNumbers(idx, 60);
+            result.innerHTML = `
+                    <div class="result-title">📏 Range (Spread)</div>
+                    <div class="calculation-steps">
+                        <div class="step"><strong>Step 1:</strong> Smallest = ${min}</div>
+                        <div class="step"><strong>Step 2:</strong> Largest = ${max}</div>
+                        <div class="step"><strong>Step 3:</strong> Range = ${max} - ${min} = ${range}</div>
+                    </div>
+                    <div class="final-answer">Range = ${range}</div>
+                    <div class="chart-container">
+                        <p style="text-align:center; margin-bottom:10px;"><strong>Visualizing the range:</strong></p>
+                        <div class="bar-chart">
+                            ${data.map((num, i) => {
+                const height = (num / max) * 100;
+                const bg = (num === min || num === max) ? 'linear-gradient(to top,#f093fb,#f5576c)' : 'linear-gradient(to top,#667eea,#764ba2)';
+                return `<div class="bar" style="height:${Math.max(6, height)}%; background:${bg}"><div class="bar-value">${num}</div><div class="bar-label">#${i + 1}</div></div>`;
+            }).join('')}
+                        </div>
+                    </div>
+                `;
+        }
+
+        function calculateVariance() {
+            if (!data.length) { alert('No data. Add numbers first.'); return; }
+            const mean = data.reduce((a, b) => a + b, 0) / data.length;
+            const squaredDiffs = data.map(x => Math.pow(x - mean, 2));
+            const total = squaredDiffs.reduce((a, b) => a + b, 0);
+            const variance = total / data.length;
+            highlightNumbers([...data.keys()]);
+            result.innerHTML = `
+                    <div class="result-title">📐 Variance</div>
+                    <div class="calculation-steps">
+                        <div class="step"><strong>Step 1:</strong> Mean = ${mean.toFixed(2)}</div>
+                        <div class="step"><strong>Step 2:</strong> Squared differences<br>${data.map((x, i) => `(${x} - ${mean.toFixed(2)})² = ${squaredDiffs[i].toFixed(2)}`).join('<br>')}</div>
+                        <div class="step"><strong>Step 3:</strong> Sum of squares = ${total.toFixed(2)}</div>
+                        <div class="step"><strong>Step 4:</strong> Variance = ${total.toFixed(2)} ÷ ${data.length} = ${variance.toFixed(2)}</div>
+                    </div>
+                    <div class="final-answer">Variance = ${variance.toFixed(2)}</div>
+                `;
+        }
+
+        function calculateStdDev() {
+            if (!data.length) { alert('No data. Add numbers first.'); return; }
+            const mean = data.reduce((a, b) => a + b, 0) / data.length;
+            const squaredDiffs = data.map(x => Math.pow(x - mean, 2));
+            const variance = squaredDiffs.reduce((a, b) => a + b, 0) / data.length;
+            const stdDev = Math.sqrt(variance);
+            highlightNumbers([...data.keys()]);
+            result.innerHTML = `
+                    <div class="result-title">📊 Standard Deviation</div>
+                    <div class="calculation-steps">
+                        <div class="step"><strong>Step 1:</strong> Variance = ${variance.toFixed(2)}</div>
+                        <div class="step"><strong>Step 2:</strong> StdDev = √${variance.toFixed(2)} = ${stdDev.toFixed(2)}</div>
+                        <div class="step"><strong>What it means:</strong> On average, numbers are about ${stdDev.toFixed(2)} away from the mean (${mean.toFixed(2)})</div>
+                    </div>
+                    <div class="final-answer">Standard Deviation = ${stdDev.toFixed(2)}</div>
+                    <div class="chart-container">
+                        <p style="text-align:center; margin-bottom:10px;"><strong>Distance from mean:</strong></p>
+                        <div class="bar-chart">
+                            ${data.map((num, i) => {
+                const dist = Math.abs(num - mean);
+                const height = stdDev ? (dist / stdDev) * 50 : 6;
+                return `<div class="bar" style="height:${Math.max(6, height)}%"><div class="bar-value">${dist.toFixed(1)}</div><div class="bar-label">${num}</div></div>`;
+            }).join('')}
+                        </div>
+                    </div>
+                `;
+        }
+
+        // small helper to render bars (returns HTML string)
+        function renderBars(arr, heightFn) {
+            const max = Math.max(...arr);
+            return arr.map((num, i) => {
+                const h = typeof heightFn === 'function' ? heightFn(num) : (num / max) * 100;
+                return `<div class="bar" style="height:${Math.max(6, h)}%; background:linear-gradient(to top,#667eea,#764ba2)"><div class="bar-value">${num}</div><div class="bar-label">#${i + 1}</div></div>`;
+            }).join('');
+        }
+
+        // initial render
+        renderNumbers();
+    </script>
+</body>
+</html>

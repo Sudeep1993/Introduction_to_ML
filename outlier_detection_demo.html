@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Outlier Detection Techniques — With Outlines & Animation</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 6px;
+            font-size: 2.2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 1em;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-bottom: 22px;
+            padding: 18px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 0.9em;
+        }
+
+        input[type="number"], select {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+        }
+
+            button:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 10px 20px rgba(102,126,234,0.25);
+            }
+
+        .overview {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+            .overview .card {
+                background: white;
+                padding: 12px;
+                border-radius: 12px;
+                flex: 1 1 240px;
+                box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+            }
+
+        .chart-full {
+            position: relative;
+            height: 360px;
+            margin-bottom: 18px;
+        }
+
+        .method-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+            gap: 20px;
+            margin-top: 14px;
+        }
+
+        .method-card {
+            background: white;
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+            border: 2px solid #f0f0f0;
+        }
+
+            .method-card h2 {
+                color: #667eea;
+                margin-bottom: 10px;
+                font-size: 1.3em;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+        .method-description {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        .formula {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 8px 0;
+            font-family: 'Courier New', monospace;
+            border-left: 4px solid #ffc107;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 320px;
+            margin: 8px 0;
+        }
+        /* overlay canvas that we use to animate outlines */
+        .overlay-canvas {
+            position: absolute;
+            left: 0;
+            top: 0;
+            pointer-events: none; /* allow clicking through to chart */
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2,1fr);
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #667eea20 0%, #764ba220 100%);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.6em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.85em;
+            margin-top: 6px;
+        }
+
+        .method-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .small {
+            padding: 8px 12px;
+            font-size: 0.95em;
+            border-radius: 8px;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 18px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+        }
+
+            .comparison-table th {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 12px;
+                text-align: left;
+                font-weight: 600;
+            }
+
+            .comparison-table td {
+                padding: 12px;
+                border-bottom: 1px solid #f0f0f0;
+            }
+
+        @media (max-width:768px) {
+            .method-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-full {
+                height: 300px;
+            }
+
+            .chart-container {
+                height: 260px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Outlier Detection Techniques — with Outlines</h1>
+        <p class="subtitle">Interactive demonstration — generate data, detect outliers, and animate outlines around detected outliers.</p>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>Number of Data Points:</label>
+                <input type="number" id="numPoints" value="200" min="50" max="500">
+            </div>
+            <div class="control-group">
+                <label>Outlier Percentage:</label>
+                <input type="number" id="outlierPercent" value="5" min="1" max="20" step="1">
+            </div>
+            <div class="control-group">
+                <label>Z-Score Threshold:</label>
+                <input type="number" id="zThreshold" value="3" min="2" max="4" step="0.5">
+            </div>
+            <div class="control-group">
+                <label>LOF Neighbors:</label>
+                <input type="number" id="lofNeighbors" value="20" min="5" max="50" step="1">
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <button onclick="generateData()">Generate Data & Detect</button>
+                <button class="small" onclick="animateFullDatasetOutline()">Animate Full Dataset Outline</button>
+            </div>
+        </div>
+
+        <!-- Full dataset plot with its outline -->
+        <div class="overview">
+            <div class="card" style="flex:2 1 740px;">
+                <h3 style="color:#667eea; margin-bottom:8px;">Dataset Overview — dataset outline shown</h3>
+                <div class="chart-full" id="fullChartWrapper">
+                    <canvas id="fullDatasetChart"></canvas>
+                    <canvas class="overlay-canvas" id="fullOverlay"></canvas>
+                </div>
+            </div>
+
+            <div class="card" style="flex:1 1 260px;">
+                <h4 style="color:#667eea; margin-bottom:8px;">Dataset Stats</h4>
+                <div style="display:grid; gap:8px;">
+                    <div><strong>Points:</strong> <span id="statPoints">0</span></div>
+                    <div><strong>Outlier % (target):</strong> <span id="statTargetOutPerc">0%</span></div>
+                    <div><strong>Mean (X,Y):</strong> <span id="statMeanXY">-</span></div>
+                    <div><strong>Std (X,Y):</strong> <span id="statStdXY">-</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="method-grid">
+            <!-- Z-Score Method -->
+            <div class="method-card" id="zCard">
+                <h2>📊 Z-Score Method <span style="font-size:0.9em; margin-left:auto; color:#777;">(statistical)</span></h2>
+                <div class="method-description">Detects outliers based on how far a data point is from the mean (in standard deviations).</div>
+                <div class="formula">Z = (x - μ) / σ — Outlier if |Z| &gt; threshold</div>
+                <div class="chart-container" id="zWrapper">
+                    <canvas id="zScoreChart"></canvas>
+                    <canvas class="overlay-canvas" id="zOverlay"></canvas>
+                </div>
+                <div class="method-actions">
+                    <button class="small" onclick="animateOutlineForMethod('z')">Animate Outline</button>
+                    <button class="small" onclick="clearOverlay('z')">Clear</button>
+                </div>
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="zOutliers">0</div>
+                        <div class="stat-label">Outliers Detected</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="zPercent">0%</div>
+                        <div class="stat-label">Percentage</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- IQR Method -->
+            <div class="method-card" id="iqrCard">
+                <h2>📦 IQR Method <span style="font-size:0.9em; margin-left:auto; color:#777;">(statistical)</span></h2>
+                <div class="method-description">Uses interquartile range to identify points outside 1.5×IQR.</div>
+                <div class="formula">IQR = Q3 - Q1 — Outlier if x &lt; Q1 - 1.5×IQR or x &gt; Q3 + 1.5×IQR</div>
+                <div class="chart-container" id="iqrWrapper">
+                    <canvas id="iqrChart"></canvas>
+                    <canvas class="overlay-canvas" id="iqrOverlay"></canvas>
+                </div>
+                <div class="method-actions">
+                    <button class="small" onclick="animateOutlineForMethod('iqr')">Animate Outline</button>
+                    <button class="small" onclick="clearOverlay('iqr')">Clear</button>
+                </div>
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="iqrOutliers">0</div>
+                        <div class="stat-label">Outliers Detected</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="iqrPercent">0%</div>
+                        <div class="stat-label">Percentage</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Isolation Forest -->
+            <div class="method-card" id="isoCard">
+                <h2>🌲 Isolation Forest <span style="font-size:0.9em; margin-left:auto; color:#777;">(model)</span></h2>
+                <div class="method-description">Simulated isolation forest — uses distance-from-center scoring in this demo.</div>
+                <div class="formula">Anomaly score based on average path length (approximated via distance)</div>
+                <div class="chart-container" id="isoWrapper">
+                    <canvas id="isoForestChart"></canvas>
+                    <canvas class="overlay-canvas" id="isoOverlay"></canvas>
+                </div>
+                <div class="method-actions">
+                    <button class="small" onclick="animateOutlineForMethod('iso')">Animate Outline</button>
+                    <button class="small" onclick="clearOverlay('iso')">Clear</button>
+                </div>
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="isoOutliers">0</div>
+                        <div class="stat-label">Outliers Detected</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="isoPercent">0%</div>
+                        <div class="stat-label">Percentage</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LOF -->
+            <div class="method-card" id="lofCard">
+                <h2>🎯 Local Outlier Factor (LOF) <span style="font-size:0.9em; margin-left:auto; color:#777;">(density)</span></h2>
+                <div class="method-description">Compares local density of a point to its neighbors; simulated here with k-th neighbor distance.</div>
+                <div class="formula">Find k-neighbors → compare density → low density → outlier</div>
+                <div class="chart-container" id="lofWrapper">
+                    <canvas id="lofChart"></canvas>
+                    <canvas class="overlay-canvas" id="lofOverlay"></canvas>
+                </div>
+                <div class="method-actions">
+                    <button class="small" onclick="animateOutlineForMethod('lof')">Animate Outline</button>
+                    <button class="small" onclick="clearOverlay('lof')">Clear</button>
+                </div>
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="lofOutliers">0</div>
+                        <div class="stat-label">Outliers Detected</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="lofPercent">0%</div>
+                        <div class="stat-label">Percentage</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h2 style="margin-top:18px; color:#667eea;">📋 Comparison Table</h2>
+        <table class="comparison-table">
+            <thead>
+                <tr><th>Technique</th><th>Type</th><th>Key Idea</th><th>Pros</th><th>Cons</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><strong>Z-Score</strong></td><td>Statistical</td><td>Far from mean</td><td>Simple, fast</td><td>Needs normality</td></tr>
+                <tr><td><strong>IQR</strong></td><td>Statistical</td><td>Outside 1.5×IQR</td><td>Robust</td><td>May miss local anomalies</td></tr>
+                <tr><td><strong>Isolation Forest</strong></td><td>Model</td><td>Isolates points via trees</td><td>Works high-dim</td><td>Requires tuning</td></tr>
+                <tr><td><strong>LOF</strong></td><td>Density</td><td>Low local density vs neighbors</td><td>Detects local outliers</td><td>Sensitive to k</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // ------------------------
+        // Data & Charts containers
+        // ------------------------
+        let charts = {};
+        let data = { x: [], y: [] };
+        let lastResults = { z: null, iqr: null, iso: null, lof: null, full: null };
+
+        // ---------- Utility math ----------
+        function mean(arr) { return arr.reduce((a,b)=>a+b,0)/arr.length; }
+        function std(arr) {
+            const m = mean(arr);
+            return Math.sqrt(arr.reduce((s,n)=>s+Math.pow(n-m,2),0)/arr.length);
+        }
+        function quantile(arr,q) {
+            const s = arr.slice().sort((a,b)=>a-b);
+            const pos = (s.length-1)*q;
+            const base = Math.floor(pos), rest = pos-base;
+            if (s[base+1] !== undefined) return s[base] + rest*(s[base+1]-s[base]);
+            return s[base];
+        }
+        function randomNormal(meanVal, stdDev) {
+            let u1=Math.random(), u2=Math.random();
+            let z0 = Math.sqrt(-2*Math.log(u1))*Math.cos(2*Math.PI*u2);
+            return z0*stdDev + meanVal;
+        }
+
+        // -----------------------
+        // Convex hull (Monotone)
+        // Input: array of points {x,y}
+        // Output: array of hull points in ccw order
+        // -----------------------
+        function convexHull(points) {
+            if (!points || points.length === 0) return [];
+            // Remove duplicates & sort
+            const pts = points.map(p => ({x: p.x, y: p.y})).sort((a,b)=> a.x===b.x ? a.y-b.y : a.x-b.x);
+            // cross product
+            const cross = (o,a,b) => (a.x-o.x)*(b.y-o.y) - (a.y-o.y)*(b.x-o.x);
+            const lower = [];
+            for (let p of pts) {
+                while (lower.length >= 2 && cross(lower[lower.length-2], lower[lower.length-1], p) <= 0) lower.pop();
+                lower.push(p);
+            }
+            const upper = [];
+            for (let i = pts.length-1; i >=0; i--) {
+                const p = pts[i];
+                while (upper.length >= 2 && cross(upper[upper.length-2], upper[upper.length-1], p) <= 0) upper.pop();
+                upper.push(p);
+            }
+            upper.pop(); lower.pop();
+            const hull = lower.concat(upper);
+            return hull;
+        }
+
+        // -----------------------
+        // Chart creation helper
+        // -----------------------
+        function createScatterChart(canvasId, title, result, options = {}) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            if (charts[canvasId]) charts[canvasId].destroy();
+            charts[canvasId] = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Normal Points',
+                            data: result.normal,
+                            backgroundColor: 'rgba(75,192,192,0.6)',
+                            borderColor: 'rgba(75,192,192,1)',
+                            pointRadius: 4
+                        },
+                        {
+                            label: 'Outliers',
+                            data: result.outliers,
+                            backgroundColor: 'rgba(255,99,132,0.7)',
+                            borderColor: 'rgba(255,99,132,1)',
+                            pointRadius: 6,
+                            pointStyle: 'triangle'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display:true, position:'top' },
+                        title: { display:true, text: title }
+                    },
+                    scales: {
+                        x: { title: { display:true, text: 'Feature X' } },
+                        y: { title: { display:true, text: 'Feature Y' } }
+                    },
+                    ...options
+                }
+            });
+            return charts[canvasId];
+        }
+
+        // -----------------------
+        // Overlays & animation
+        // -----------------------
+        // size overlay canvas to match chart canvas drawing area (chart area, not whole canvas)
+        function resetOverlayCanvasForChart(chartCanvasId, overlayCanvasId) {
+            const chartCanvas = document.getElementById(chartCanvasId);
+            const overlay = document.getElementById(overlayCanvasId);
+            const rect = chartCanvas.getBoundingClientRect();
+            // set CSS and actual pixel size for high-DPR
+            overlay.style.left = chartCanvas.offsetLeft + 'px';
+            overlay.style.top = chartCanvas.offsetTop + 'px';
+            overlay.width = chartCanvas.width;
+            overlay.height = chartCanvas.height;
+            overlay.style.width = chartCanvas.style.width || (rect.width + 'px');
+            overlay.style.height = chartCanvas.style.height || (rect.height + 'px');
+            // Make sure overlay covers the same drawing area (full canvas). We'll map chart pixel coords using chart's canvas.
+        }
+
+        // Convert data point (x,y) to pixel coordinates on chart's canvas
+        function dataPointToPixel(chart, datum) {
+            // ChartJS v3: use scales
+            const xScale = chart.scales.x;
+            const yScale = chart.scales.y;
+            const x = xScale.getPixelForValue(datum.x);
+            const y = yScale.getPixelForValue(datum.y);
+            return { x, y };
+        }
+
+        // Draw animated polygon (hull) on overlay canvas over the chart
+        function animateHullOnOverlay(chartCanvasId, overlayId, hullPoints, strokeStyle = 'rgba(0,123,255,0.9)', lineWidth = 3, duration = 900) {
+            if (!hullPoints || hullPoints.length === 0) return;
+            const chart = charts[chartCanvasId];
+            if (!chart) return;
+            const overlay = document.getElementById(overlayId);
+            // size overlay
+            overlay.width = chart.canvas.width;
+            overlay.height = chart.canvas.height;
+            overlay.style.width = chart.canvas.style.width || chart.canvas.getBoundingClientRect().width + 'px';
+            overlay.style.height = chart.canvas.style.height || chart.canvas.getBoundingClientRect().height + 'px';
+            const ctx = overlay.getContext('2d');
+            ctx.clearRect(0,0, overlay.width, overlay.height);
+
+            // map hull data points to pixels
+            const pixels = hullPoints.map(p => dataPointToPixel(chart, p));
+            if (pixels.length === 1) {
+                // draw a small pulsing circle for single point
+                let t = 0;
+                const maxR = 14;
+                function pulse() {
+                    ctx.clearRect(0,0, overlay.width, overlay.height);
+                    const r = 4 + 6 * (0.5 + 0.5 * Math.sin(t));
+                    ctx.beginPath();
+                    ctx.arc(pixels[0].x, pixels[0].y, r, 0, Math.PI*2);
+                    ctx.fillStyle = 'rgba(255,99,132,0.25)';
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = strokeStyle;
+                    ctx.stroke();
+                    t += 0.08;
+                    requestAnimationFrame(pulse);
+                }
+                pulse();
+                return;
+            }
+            // ensure closed polygon
+            const closedPixels = pixels.concat([pixels[0]]);
+
+            // compute total path length
+            let lengths = [];
+            let totalLen = 0;
+            for (let i=0;i<closedPixels.length-1;i++) {
+                const a=closedPixels[i], b=closedPixels[i+1];
+                const seg = Math.hypot(b.x-a.x, b.y-a.y);
+                lengths.push(seg);
+                totalLen += seg;
+            }
+
+            let startTime = null;
+            function step(ts) {
+                if (!startTime) startTime = ts;
+                const elapsed = ts - startTime;
+                const t = Math.min(1, elapsed / duration); // 0..1
+                const drawLen = totalLen * t;
+                // clear
+                ctx.clearRect(0,0, overlay.width, overlay.height);
+                // draw partial path up to drawLen
+                ctx.beginPath();
+                ctx.lineWidth = lineWidth;
+                ctx.strokeStyle = strokeStyle;
+                ctx.lineJoin = 'round';
+                ctx.lineCap = 'round';
+                let acc = 0;
+                for (let i=0;i<closedPixels.length-1;i++) {
+                    const a = closedPixels[i], b = closedPixels[i+1];
+                    const segLen = lengths[i];
+                    if (acc + segLen < drawLen - 1e-6) {
+                        // full segment
+                        if (i===0) ctx.moveTo(a.x, a.y);
+                        ctx.lineTo(b.x, b.y);
+                        acc += segLen;
+                    } else {
+                        const remaining = Math.max(0, drawLen - acc);
+                        const frac = segLen === 0 ? 0 : (remaining / segLen);
+                        const nx = a.x + (b.x - a.x) * frac;
+                        const ny = a.y + (b.y - a.y) * frac;
+                        if (i===0) ctx.moveTo(a.x, a.y);
+                        ctx.lineTo(nx, ny);
+                        break;
+                    }
+                }
+                ctx.stroke();
+                // optionally draw semi-transparent fill once fully drawn
+                if (t >= 1) {
+                    ctx.globalAlpha = 0.06;
+                    ctx.beginPath();
+                    ctx.moveTo(closedPixels[0].x, closedPixels[0].y);
+                    for (let i=1;i<closedPixels.length;i++) ctx.lineTo(closedPixels[i].x, closedPixels[i].y);
+                    ctx.closePath();
+                    ctx.fillStyle = strokeStyle;
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                } else {
+                    requestAnimationFrame(step);
+                }
+            }
+            requestAnimationFrame(step);
+        }
+
+        function clearOverlayForCanvas(overlayId) {
+            const ov = document.getElementById(overlayId);
+            if (!ov) return;
+            const ctx = ov.getContext('2d');
+            ctx.clearRect(0,0, ov.width, ov.height);
+        }
+
+        // wrapper helpers using method keys
+        function overlayIdForMethod(methodKey) {
+            // mapping
+            if (methodKey === 'z') return 'zOverlay';
+            if (methodKey === 'iqr') return 'iqrOverlay';
+            if (methodKey === 'iso') return 'isoOverlay';
+            if (methodKey === 'lof') return 'lofOverlay';
+            return null;
+        }
+        function chartCanvasIdForMethod(methodKey) {
+            if (methodKey === 'z') return 'zScoreChart';
+            if (methodKey === 'iqr') return 'iqrChart';
+            if (methodKey === 'iso') return 'isoForestChart';
+            if (methodKey === 'lof') return 'lofChart';
+            return null;
+        }
+
+        function animateOutlineForMethod(methodKey) {
+            const result = lastResults[methodKey];
+            if (!result) return alert('No result available yet — generate data first.');
+            const outliers = result.outliers;
+            if (!outliers || outliers.length === 0) return alert('No outliers detected for this method.');
+            const hull = convexHull(outliers.length >= 1 ? outliers : []);
+            const chartCanvasId = chartCanvasIdForMethod(methodKey);
+            const overlayId = overlayIdForMethod(methodKey);
+            if (hull.length >= 1) {
+                animateHullOnOverlay(chartCanvasId, overlayId, hull, 'rgba(255,99,132,0.95)', 3, 900);
+            }
+        }
+
+        function clearOverlay(methodKey) {
+            const ov = overlayIdForMethod(methodKey);
+            if (ov) clearOverlayForCanvas(ov);
+        }
+
+        // Global full dataset outline animation
+        function animateFullDatasetOutline() {
+            const full = lastResults.full;
+            if (!full) return;
+            const hull = convexHull(full.map(p => ({x:p.x, y:p.y})));
+            if (hull.length === 0) return;
+            animateHullOnOverlay('fullDatasetChart', 'fullOverlay', hull, 'rgba(0,123,255,0.95)', 3, 1200);
+        }
+
+        // -----------------------
+        // Detection functions (same logic as original, but return {outliers, normal} arrays of {x,y})
+        // -----------------------
+        function detectZScore() {
+            const threshold = parseFloat(document.getElementById('zThreshold').value);
+            const meanX = mean(data.x), meanY = mean(data.y);
+            const stdX = std(data.x), stdY = std(data.y);
+            const outliers=[], normal=[];
+            for (let i=0;i<data.x.length;i++) {
+                const zX = Math.abs((data.x[i]-meanX)/stdX);
+                const zY = Math.abs((data.y[i]-meanY)/stdY);
+                if (zX>threshold || zY>threshold) outliers.push({x:data.x[i], y:data.y[i]});
+                else normal.push({x:data.x[i], y:data.y[i]});
+            }
+            return { outliers, normal };
+        }
+
+        function detectIQR() {
+            const q1X = quantile(data.x, 0.25), q3X = quantile(data.x, 0.75);
+            const q1Y = quantile(data.y, 0.25), q3Y = quantile(data.y, 0.75);
+            const iqrX = q3X - q1X, iqrY = q3Y - q1Y;
+            const lowerX = q1X - 1.5 * iqrX, upperX = q3X + 1.5 * iqrX;
+            const lowerY = q1Y - 1.5 * iqrY, upperY = q3Y + 1.5 * iqrY;
+            const outliers=[], normal=[];
+            for (let i=0;i<data.x.length;i++) {
+                if (data.x[i] < lowerX || data.x[i] > upperX || data.y[i] < lowerY || data.y[i] > upperY) {
+                    outliers.push({x:data.x[i], y:data.y[i]});
+                } else normal.push({x:data.x[i], y:data.y[i]});
+            }
+            return { outliers, normal };
+        }
+
+        function detectIsolationForest() {
+            const outlierPercent = parseFloat(document.getElementById('outlierPercent').value);
+            const contamination = outlierPercent / 100;
+            const centerX = mean(data.x), centerY = mean(data.y);
+            const scores = data.x.map((x,i)=> {
+                const dist = Math.hypot(x-centerX, data.y[i]-centerY);
+                return { x:x, y:data.y[i], score:dist };
+            });
+            scores.sort((a,b)=> b.score - a.score);
+            const threshold = Math.floor(scores.length * contamination);
+            const outliers = scores.slice(0, threshold).map(s=>({x:s.x,y:s.y}));
+            const normal = scores.slice(threshold).map(s=>({x:s.x,y:s.y}));
+            return { outliers, normal };
+        }
+
+        function detectLOF() {
+            const k = parseInt(document.getElementById('lofNeighbors').value);
+            const outlierPercent = parseFloat(document.getElementById('outlierPercent').value);
+            const contamination = outlierPercent / 100;
+            const densities = data.x.map((x,i) => {
+                const distances = data.x.map((ox, oi) => {
+                    if (i===oi) return Infinity;
+                    return Math.hypot(x-ox, data.y[i]-data.y[oi]);
+                });
+                distances.sort((a,b)=>a-b);
+                const kth = distances[Math.min(k-1, distances.length-1)];
+                const density = 1/(kth + 0.001);
+                return {x:x, y:data.y[i], density: density};
+            });
+            densities.sort((a,b)=> a.density - b.density);
+            const threshold = Math.floor(densities.length * contamination);
+            const outliers = densities.slice(0, threshold).map(d=>({x:d.x,y:d.y}));
+            const normal = densities.slice(threshold).map(d=>({x:d.x,y:d.y}));
+            return { outliers, normal };
+        }
+
+        // -----------------------
+        // Generate synthetic data & run detections
+        // -----------------------
+        function generateData() {
+            const numPoints = parseInt(document.getElementById('numPoints').value);
+            const outlierPercent = parseInt(document.getElementById('outlierPercent').value);
+            const numOutliers = Math.floor(numPoints * outlierPercent / 100);
+            data.x = []; data.y = [];
+            for (let i=0;i<numPoints - numOutliers;i++) {
+                data.x.push(randomNormal(50,10));
+                data.y.push(randomNormal(50,10));
+            }
+            for (let i=0;i<numOutliers;i++) {
+                if (Math.random()>0.5) {
+                    data.x.push(randomNormal(80,6));
+                    data.y.push(randomNormal(80,6));
+                } else {
+                    data.x.push(randomNormal(20,6));
+                    data.y.push(randomNormal(20,6));
+                }
+            }
+            // update stats
+            document.getElementById('statPoints').textContent = data.x.length;
+            document.getElementById('statTargetOutPerc').textContent = outlierPercent + '%';
+            document.getElementById('statMeanXY').textContent = `${mean(data.x).toFixed(2)}, ${mean(data.y).toFixed(2)}`;
+            document.getElementById('statStdXY').textContent = `${std(data.x).toFixed(2)}, ${std(data.y).toFixed(2)}`;
+
+            runAllDetectorsAndDraw();
+        }
+
+        function runAllDetectorsAndDraw() {
+            const total = data.x.length;
+            // Full dataset plot & hull
+            const allPoints = data.x.map((x,i)=> ({x:x, y:data.y[i]}));
+            lastResults.full = allPoints;
+            createScatterChart('fullDatasetChart', 'Full Dataset (outline available)', { outliers: [], normal: allPoints }, { plugins: { title: { text: 'Full Dataset (outline available)' } }});
+            // compute full hull & draw faint outline (not animated)
+            const fullHull = convexHull(allPoints);
+            drawStaticHull('fullDatasetChart', 'fullOverlay', fullHull, 'rgba(0,123,255,0.85)', 2);
+
+            // Z-Score
+            const zRes = detectZScore();
+            lastResults.z = zRes;
+            createScatterChart('zScoreChart', 'Z-Score Method', zRes);
+            updateStats('z', zRes.outliers.length, total);
+            clearOverlayForCanvas('zOverlay');
+
+            // IQR
+            const iqrRes = detectIQR();
+            lastResults.iqr = iqrRes;
+            createScatterChart('iqrChart', 'IQR Method', iqrRes);
+            updateStats('iqr', iqrRes.outliers.length, total);
+            clearOverlayForCanvas('iqrOverlay');
+
+            // Isolation
+            const isoRes = detectIsolationForest();
+            lastResults.iso = isoRes;
+            createScatterChart('isoForestChart', 'Isolation Forest', isoRes);
+            updateStats('iso', isoRes.outliers.length, total);
+            clearOverlayForCanvas('isoOverlay');
+
+            // LOF
+            const lofRes = detectLOF();
+            lastResults.lof = lofRes;
+            createScatterChart('lofChart', 'Local Outlier Factor (LOF)', lofRes);
+            updateStats('lof', lofRes.outliers.length, total);
+            clearOverlayForCanvas('lofOverlay');
+        }
+
+        // Draw a static outline (non-animated) for initial display (e.g., full dataset)
+        function drawStaticHull(chartCanvasId, overlayId, hullPoints, strokeStyle='rgba(0,0,0,0.8)', lineWidth=2) {
+            if (!hullPoints || hullPoints.length < 2) return;
+            const chart = charts[chartCanvasId];
+            if (!chart) return;
+            const overlay = document.getElementById(overlayId);
+            overlay.width = chart.canvas.width;
+            overlay.height = chart.canvas.height;
+            const ctx = overlay.getContext('2d');
+            ctx.clearRect(0,0, overlay.width, overlay.height);
+            const pixels = hullPoints.map(p => dataPointToPixel(chart, p));
+            ctx.beginPath();
+            ctx.moveTo(pixels[0].x, pixels[0].y);
+            for (let i=1;i<pixels.length;i++) ctx.lineTo(pixels[i].x, pixels[i].y);
+            ctx.closePath();
+            ctx.lineWidth = lineWidth;
+            ctx.strokeStyle = strokeStyle;
+            ctx.stroke();
+            ctx.globalAlpha = 0.06;
+            ctx.fillStyle = strokeStyle;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+
+        // update stats text
+        function updateStats(prefix, outliers, total) {
+            document.getElementById(prefix + 'Outliers').textContent = outliers;
+            document.getElementById(prefix + 'Percent').textContent = ((outliers/total)*100).toFixed(1) + '%';
+        }
+
+        // clear specific overlay if user resizes or reloads
+        window.addEventListener('resize', ()=> {
+            // clear overlay canvases to avoid misalignment; user can re-animate
+            ['fullOverlay','zOverlay','iqrOverlay','isoOverlay','lofOverlay'].forEach(id => {
+                const ov = document.getElementById(id);
+                if (ov) {
+                    ov.width = ov.clientWidth;
+                    ov.height = ov.clientHeight;
+                    const ctx = ov.getContext('2d');
+                    ctx.clearRect(0,0,ov.width,ov.height);
+                }
+            });
+        });
+
+        // initial run
+        window.onload = function() {
+            generateData();
+        };
+    </script>
+</body>
+</html>
